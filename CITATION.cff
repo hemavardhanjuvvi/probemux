@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "ProbeMux: a small, uncalibrated model of microRNA probe hybridisation"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - family-names: Juvvi
+    given-names: Hemavardhan
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/hemavardhanjuvvi/probemux"
