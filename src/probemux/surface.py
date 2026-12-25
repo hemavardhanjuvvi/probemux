@@ -4,8 +4,8 @@
 mismatched and a matched target tends to ``exp(-ddG/RT)`` when ``c`` is far below
 both Kd values, and to 1 when it is far above them.
 
-Target depletion, kinetics, washing and the electrochemical readout are not
-modelled.
+This holds the free concentration at ``c``, which needs far more target than probe
+sites. At attomolar to femtomolar levels the opposite is true: see ``assay.py``.
 """
 
 from __future__ import annotations

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "probemux"
-version = "0.1.0"
-description = "A small, uncalibrated model of microRNA probe hybridisation: RNA-RNA mismatch energies, panel crosstalk and diffusive arrivals."
+version = "0.2.0"
+description = "A small, uncalibrated model of microRNA probe hybridisation: RNA-RNA energies, finite-sample capture and probe length."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
