@@ -14,7 +14,7 @@ dependencies = ["ViennaRNA>=2.6"]
 
 [project.optional-dependencies]
 figures = ["matplotlib>=3.7"]
-dev = ["pytest>=7.4", "matplotlib>=3.7"]
+dev = ["pytest>=7.4", "matplotlib>=3.7", "ruff"]
 
 [project.scripts]
 probemux = "probemux.cli:main"

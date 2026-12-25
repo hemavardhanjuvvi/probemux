@@ -1,3 +1,4 @@
+import gzip
 import math
 
 import pytest
@@ -127,3 +128,55 @@ def test_cli(capsys):
     assert main(["transport", "--conc", "10", "--radius", "1.5", "--minutes", "60", "--volume", "50"]) == 0
     assert main(["scan", "nope"]) == 1
     assert "not in the bundled" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("bad", [math.nan, math.inf, -1.0])
+def test_transport_and_occupancy_reject_unusable_numbers(bad):
+    good = {"c_molar": 1e-18, "radius_m": 1e-3, "seconds": 60.0, "diffusivity": 1e-10, "volume_m3": 1e-9}
+    pm.arrivals(**good)
+    for name in good:
+        with pytest.raises(ValueError):
+            pm.arrivals(**{**good, name: bad})
+    with pytest.raises(ValueError):
+        pm.occupancy(bad, -15.0)
+    with pytest.raises(ValueError):
+        pm.arrivals(1e-18, 1e-3, 60.0, diffusivity=0.0)
+
+
+def test_cli_rejects_a_negative_volume(capsys):
+    assert main(["transport", "--conc", "10", "--radius", "1.5", "--minutes", "60", "--volume", "-50"]) == 1
+    out = capsys.readouterr()
+    assert out.out == "" and "volume" in out.err
+
+
+def test_crosstalk_spots_the_own_target_in_any_spelling():
+    own = pm.get("hsa-miR-375-3p").sequence  # its best alignment scores below its end-to-end duplex
+    for same in (own.lower(), own.replace("U", "T")):
+        assert pm.crosstalk({"p": own}, {"t": same})["p"]["t"] == pytest.approx(
+            pm.duplex_dg(pm.reverse_complement(own), own), abs=1e-3)
+
+
+FASTA = ">hsa-x MIMAT1 Homo sapiens x\nUAACACUG\n>mmu-x MIMAT2 Mus musculus x\nACGUACGU\n"
+
+
+def test_cli_reads_any_species_plain_or_gzipped(tmp_path, capsys):
+    fa, gz = tmp_path / "mature.fa", tmp_path / "mature.fa.gz"
+    fa.write_text(FASTA)
+    gz.write_bytes(gzip.compress(FASTA.encode()))
+    for path in (fa, gz):
+        assert main(["--mirbase", str(path), "scan", "mmu-x"]) == 0
+        assert "target ACGUACGU" in capsys.readouterr().out
+        assert main(["--mirbase", str(path), "crosstalk", "hsa-x", "--against", "mmu-x"]) == 0
+        capsys.readouterr()
+    assert main(["--mirbase", str(fa), "scan", "mmu-y"]) == 1
+    assert "not found in" in capsys.readouterr().err
+
+
+def test_cli_explains_an_unusable_mirbase_file(tmp_path, capsys):
+    nameless, binary = tmp_path / "nameless.fa", tmp_path / "binary.fa"
+    nameless.write_text(">\nACGU\n")
+    binary.write_bytes(gzip.compress(FASTA.encode()))
+    for path, words in ((tmp_path, "is a folder"), (nameless, "line 1"), (binary, "decode"),
+                        (tmp_path / "missing.fa", "not found")):
+        assert main(["--mirbase", str(path), "scan", "hsa-x"]) == 1
+        assert words in capsys.readouterr().err

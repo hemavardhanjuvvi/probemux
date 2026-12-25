@@ -16,8 +16,8 @@ from .thermo import RT, kd_molar
 
 
 def occupancy(c_molar: float, dg_kcal: float) -> float:
-    if c_molar < 0:
-        raise ValueError("concentration must be non-negative")
+    if not (math.isfinite(c_molar) and c_molar >= 0):
+        raise ValueError("concentration must be a finite, non-negative number")
     x = c_molar / kd_molar(dg_kcal)
     return x / (1.0 + x)
 

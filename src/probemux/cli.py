@@ -7,14 +7,21 @@ import sys
 
 from .mismatch import lowest_by_position
 from .panel import crosstalk
-from .sequences import get, load_mirbase
+from .sequences import SEED_BY_NAME, get, load_mirbase
 from .thermo import BASES, PAIRS, reverse_complement
 from .transport import arrivals, molar_to_number_density
 
 
 def _lookup(args, names):
-    table = load_mirbase(args.mirbase) if args.mirbase else {}
-    return {n: (table[n] if n in table else get(n)).sequence for n in names}
+    if not args.mirbase:
+        return {n: get(n).sequence for n in names}
+    table = dict(SEED_BY_NAME)
+    for species in sorted({n.split("-")[0] for n in names}):
+        table.update(load_mirbase(args.mirbase, species))
+    missing = [n for n in names if n not in table]
+    if missing:
+        raise KeyError(f"not found in {args.mirbase}: {', '.join(missing)}")
+    return {n: table[n].sequence for n in names}
 
 
 def cmd_scan(args) -> None:
@@ -50,7 +57,7 @@ def cmd_transport(args) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="probemux", description="microRNA probe hybridisation model")
-    p.add_argument("--mirbase", help="path to a miRBase mature.fa file")
+    p.add_argument("--mirbase", help="path to a miRBase mature.fa or mature.fa.gz file")
     sub = p.add_subparsers(dest="command", required=True)
     s = sub.add_parser("scan", help="lowest mismatch penalty at each position")
     s.add_argument("target")
@@ -72,8 +79,9 @@ def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     try:
         args.func(args)
-    except (KeyError, ValueError, FileNotFoundError) as e:
-        print(f"error: {e.args[0]}", file=sys.stderr)
+    except (KeyError, ValueError, OSError) as e:
+        # str() of a KeyError adds quotes around the message.
+        print(f"error: {e.args[0] if isinstance(e, KeyError) else e}", file=sys.stderr)
         return 1
     return 0
 

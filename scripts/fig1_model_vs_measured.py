@@ -21,20 +21,20 @@ def summary(values):
 
 
 equilibrium, dilute = {}, {}
-for n in MEASURED:
+for n, measured in MEASURED.items():
     ddg = [v.ddg for v in pm.scan(target, n)]
     equilibrium[n] = summary(pm.occupancy_ratio(d, CONC, dg) for d in ddg)
     dilute[n] = summary(pm.dilute_limit_ratio(d) for d in ddg)
     low = min(pm.occupancy_ratio(d, 1e-17, dg) for d in ddg)
-    print(f"{n}: measured {MEASURED[n]}%  equilibrium median {equilibrium[n][0]:.1f}% "
+    print(f"{n}: measured {measured}%  equilibrium median {equilibrium[n][0]:.1f}% "
           f"(5-95% {equilibrium[n][1]:.1f} to {equilibrium[n][2]:.1f})  dilute-limit median "
           f"{dilute[n][0]:.2g}% (5-95% {dilute[n][1]:.2g} to {dilute[n][2]:.2g})  "
           f"lowest equilibrium value at 0.01 fM {100 * low:.3g}%")
 
 fig, ax = plt.subplots(figsize=(6, 4), layout="constrained")
 for data, dx, label, style in (
-    (equilibrium, -0.12, "model: equilibrium at 1 fM", dict(color="#4C6B8A", marker="s")),
-    (dilute, 0.12, "model: dilute-limit formula", dict(color="#6B6B6B", marker="^")),
+    (equilibrium, -0.12, "model: equilibrium at 1 fM", {"color": "#4C6B8A", "marker": "s"}),
+    (dilute, 0.12, "model: dilute-limit formula", {"color": "#6B6B6B", "marker": "^"}),
 ):
     mid = [data[n][0] for n in data]
     err = [[m - data[n][1] for m, n in zip(mid, data)], [data[n][2] - m for m, n in zip(mid, data)]]

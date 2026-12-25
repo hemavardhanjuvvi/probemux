@@ -5,7 +5,7 @@ A gap between energies is not a prediction of assay specificity.
 
 from __future__ import annotations
 
-from .thermo import duplex_dg, reverse_complement
+from .thermo import duplex_dg, reverse_complement, validate
 
 
 def crosstalk(probes_for: dict[str, str], targets: dict[str, str]) -> dict[str, dict[str, float]]:
@@ -17,7 +17,7 @@ def crosstalk(probes_for: dict[str, str], targets: dict[str, str]) -> dict[str, 
     """
     return {
         p: {
-            t: duplex_dg(reverse_complement(own), seq, register=(seq == own))
+            t: duplex_dg(reverse_complement(own), seq, register=(validate(seq) == validate(own)))
             for t, seq in targets.items()
         }
         for p, own in probes_for.items()

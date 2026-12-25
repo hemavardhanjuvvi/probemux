@@ -7,6 +7,7 @@ read it with :func:`load_mirbase`.
 
 from __future__ import annotations
 
+import gzip
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -59,6 +60,7 @@ MIR200_FAMILY = (
     "hsa-miR-429-3p",
 )
 
+
 def get(name: str) -> MiRNA:
     """Look a seed-set miRNA up by name."""
     try:
@@ -71,7 +73,7 @@ def get(name: str) -> MiRNA:
 
 
 def load_mirbase(path: str | os.PathLike, species: str | None = "hsa") -> dict[str, MiRNA]:
-    """Parse a miRBase ``mature.fa`` file.
+    """Parse a miRBase ``mature.fa`` file, plain or gzipped (``.gz``).
 
     Header lines look like::
 
@@ -85,6 +87,8 @@ def load_mirbase(path: str | os.PathLike, species: str | None = "hsa") -> dict[s
             f"{p} not found. Download it with:\n"
             "  curl -O https://www.mirbase.org/download/mature.fa"
         )
+    if p.is_dir():
+        raise ValueError(f"{p} is a folder, not a FASTA file")
 
     out: dict[str, MiRNA] = {}
     name = accession = None
@@ -96,14 +100,17 @@ def load_mirbase(path: str | os.PathLike, species: str | None = "hsa") -> dict[s
             if species is None or name.startswith(species + "-"):
                 out[name] = MiRNA(name, accession or "", seq)
 
-    with p.open() as fh:
-        for line in fh:
+    opener = gzip.open if p.suffix == ".gz" else open
+    with opener(p, "rt", encoding="utf-8") as fh:
+        for number, line in enumerate(fh, 1):
             line = line.strip()
             if not line:
                 continue
             if line.startswith(">"):
                 flush()
                 parts = line[1:].split()
+                if not parts:
+                    raise ValueError(f"{p}, line {number}: header has no name")
                 name = parts[0]
                 accession = parts[1] if len(parts) > 1 else ""
                 chunks = []

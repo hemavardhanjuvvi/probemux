@@ -38,6 +38,9 @@ probemux transport --conc 10 --radius 1.5 --minutes 60 --volume 50
 python scripts/fig1_model_vs_measured.py
 ```
 
+- For a microRNA outside the bundled set, download
+  [`mature.fa`](https://www.mirbase.org/download/mature.fa) and put `--mirbase mature.fa` before
+  the command: `probemux --mirbase mature.fa scan mmu-miR-1a-3p`.
 - **`scan`**: lowest mismatch penalty at each position ([figure](figures/fig2_mismatch_energy.png)).
 - **`crosstalk`**: energy of each full-length probe against each target.
 - **`transport`**: expected arrivals in still liquid ([figure](figures/fig3_arrivals.png)). You
